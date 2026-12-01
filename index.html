@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b52">
+<title>salestracker</title>
+<style>
+:root{
+  --green:#0f6b52;
+  --green-dk:#0b3d2e;
+  --green-lt:#e8f5f0;
+  --gold:#e1b12c;
+  --gold-lt:#fdf6dc;
+  --white:#ffffff;
+  --gray:#f4f6f5;
+  --text:#12201a;
+  --muted:#7a8f86;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:var(--green);
+  min-height:100%;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  overflow:hidden;
+}
+
+/* Background gradient bubbles like PalawanPay */
+body::before{
+  content:'';
+  position:fixed;
+  width:300px;height:300px;
+  background:radial-gradient(circle,rgba(255,255,255,.08) 0%,transparent 70%);
+  top:-80px;right:-80px;
+  border-radius:50%;
+  pointer-events:none;
+}
+body::after{
+  content:'';
+  position:fixed;
+  width:250px;height:250px;
+  background:radial-gradient(circle,rgba(255,255,255,.06) 0%,transparent 70%);
+  bottom:60px;left:-60px;
+  border-radius:50%;
+  pointer-events:none;
+}
+
+/* Status bar spacer */
+.status-bar{
+  height:env(safe-area-inset-top,0px);
+  background:transparent;
+}
+
+/* Main scroll container */
+.page{
+  flex:1;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  padding:0 0 calc(24px + env(safe-area-inset-bottom,0px));
+}
+
+/* Header */
+.header{
+  padding:20px 24px 16px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.app-logo{
+  width:52px;height:52px;
+  background:var(--white);
+  border-radius:16px;
+  display:grid;place-items:center;
+  box-shadow:0 4px 16px rgba(0,0,0,.2);
+  flex:none;
+}
+.app-logo svg{width:30px;height:30px}
+.app-name{
+  flex:1;
+}
+.app-name h1{
+  font-size:22px;
+  font-weight:800;
+  color:var(--white);
+  letter-spacing:-.5px;
+  line-height:1;
+}
+.app-name p{
+  font-size:12px;
+  color:rgba(255,255,255,.6);
+  margin-top:3px;
+}
+
+/* Sync status badge */
+.sync-badge{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:999px;
+  padding:5px 10px;
+  font-size:11px;
+  font-weight:600;
+  color:rgba(255,255,255,.85);
+  cursor:default;
+  transition:all .3s;
+}
+.sync-badge.online{
+  background:rgba(46,158,91,.25);
+  border-color:rgba(46,158,91,.4);
+  color:#7effc0;
+}
+.sync-badge.offline{
+  background:rgba(229,83,83,.2);
+  border-color:rgba(229,83,83,.35);
+  color:#ffb3b3;
+}
+.sync-badge.syncing{
+  background:rgba(225,177,44,.2);
+  border-color:rgba(225,177,44,.35);
+  color:#ffe199;
+}
+.sync-dot{
+  width:6px;height:6px;
+  border-radius:50%;
+  background:currentColor;
+  flex:none;
+}
+.sync-badge.online .sync-dot{animation:pulse 2s infinite}
+.sync-badge.syncing .sync-dot{animation:spin-dot .8s linear infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes spin-dot{0%{transform:scale(1)}50%{transform:scale(1.6)}100%{transform:scale(1)}}
+
+/* Info card */
+.info-card{
+  margin:0 16px 20px;
+  background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:20px;
+  padding:16px 18px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.info-icon{
+  width:38px;height:38px;
+  background:rgba(255,255,255,.15);
+  border-radius:12px;
+  display:grid;place-items:center;
+  flex:none;
+}
+.info-icon svg{width:20px;height:20px;stroke:rgba(255,255,255,.9);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.info-text{flex:1}
+.info-text b{display:block;color:var(--white);font-size:13px;font-weight:700}
+.info-text span{color:rgba(255,255,255,.6);font-size:11.5px}
+
+/* Section label */
+.section-label{
+  padding:0 24px 10px;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.6px;
+  text-transform:uppercase;
+  color:rgba(255,255,255,.5);
+}
+
+/* Role cards */
+.cards{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:0 16px;
+}
+
+a.role-card{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  background:var(--white);
+  border-radius:20px;
+  padding:16px 18px;
+  text-decoration:none;
+  color:var(--text);
+  box-shadow:0 2px 16px rgba(0,0,0,.12);
+  transition:transform .12s,box-shadow .12s;
+  position:relative;
+  overflow:hidden;
+}
+a.role-card:active{
+  transform:scale(.97);
+  box-shadow:0 1px 8px rgba(0,0,0,.1);
+}
+a.role-card::before{
+  content:'';
+  position:absolute;
+  left:0;top:0;bottom:0;
+  width:4px;
+  border-radius:4px 0 0 4px;
+}
+a.role-card.associate::before{background:linear-gradient(to bottom,#16a34a,#15803d)}
+a.role-card.manager::before{background:linear-gradient(to bottom,#2563eb,#1d4ed8)}
+a.role-card.supervisor::before{background:linear-gradient(to bottom,#d97706,#b45309)}
+
+/* Role icon */
+.role-icon{
+  width:50px;height:50px;
+  border-radius:16px;
+  display:grid;place-items:center;
+  flex:none;
+  position:relative;
+}
+.role-icon.associate{background:linear-gradient(135deg,#dcfce7,#bbf7d0)}
+.role-icon.manager{background:linear-gradient(135deg,#dbeafe,#bfdbfe)}
+.role-icon.supervisor{background:linear-gradient(135deg,#fef3c7,#fde68a)}
+.role-icon svg{width:26px;height:26px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.associate .role-icon svg{stroke:#15803d}
+.manager .role-icon svg{stroke:#1d4ed8}
+.supervisor .role-icon svg{stroke:#b45309}
+
+/* Badge on icon */
+.role-badge{
+  position:absolute;
+  top:-3px;right:-3px;
+  width:16px;height:16px;
+  border-radius:50%;
+  border:2px solid #fff;
+  display:grid;place-items:center;
+}
+.associate .role-badge{background:#16a34a}
+.manager .role-badge{background:#2563eb}
+.supervisor .role-badge{background:#d97706}
+.role-badge svg{width:8px;height:8px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+.role-info{flex:1;min-width:0}
+.role-info b{
+  display:block;
+  font-size:15px;
+  font-weight:700;
+  color:var(--text);
+  margin-bottom:3px;
+}
+.role-info small{
+  font-size:11.5px;
+  color:var(--muted);
+  display:block;
+}
+
+.role-arrow{
+  width:28px;height:28px;
+  background:var(--gray);
+  border-radius:50%;
+  display:grid;place-items:center;
+  flex:none;
+}
+.role-arrow svg{width:14px;height:14px;stroke:var(--muted);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* Footer */
+.footer{
+  margin-top:28px;
+  text-align:center;
+  color:rgba(255,255,255,.3);
+  font-size:11px;
+  padding:0 24px;
+}
+.footer b{color:rgba(255,255,255,.5);display:block;margin-bottom:4px;font-size:12px}
+
+/* Offline queue counter */
+.queue-pill{
+  display:none;
+  align-items:center;
+  gap:4px;
+  background:var(--gold);
+  color:var(--green-dk);
+  font-size:10px;
+  font-weight:700;
+  border-radius:999px;
+  padding:2px 7px;
+  margin-top:4px;
+}
+.queue-pill.show{display:inline-flex}
+.queue-pill svg{width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<div class="status-bar"></div>
+<div class="page">
+
+  <div class="header">
+    <div class="app-logo">
+      <!-- P logo styled like PalawanPay -->
+      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+        <!-- Signal arcs -->
+        <path d="M6 24 Q6 10 20 10" stroke="#0f6b52" stroke-width="3" fill="none" stroke-linecap="round" opacity=".3"/>
+        <path d="M4 24 Q4 7 22 7" stroke="#0f6b52" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".2"/>
+        <!-- P letter -->
+        <text x="12" y="36" font-family="system-ui,-apple-system,sans-serif" font-weight="900" font-size="30" fill="#0f6b52">S</text>
+        <!-- Gold dot -->
+        <circle cx="38" cy="13" r="5" fill="#e1b12c"/>
+      </svg>
+    </div>
+    <div class="app-name">
+      <h1>salestracker</h1>
+      <p>Branch Operations Platform</p>
+    </div>
+    <div class="sync-badge offline" id="syncBadge">
+      <div class="sync-dot"></div>
+      <span id="syncLabel">Offline</span>
+    </div>
+  </div>
+
+  <!-- Offline queue notice -->
+  <div class="info-card" id="queueCard" style="display:none">
+    <div class="info-icon">
+      <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    </div>
+    <div class="info-text">
+      <b id="queueMsg">0 entries queued</b>
+      <span>Will sync automatically when internet returns</span>
+    </div>
+  </div>
+
+  <div class="section-label">Select Account Type</div>
+
+  <div class="cards">
+
+    <a class="role-card associate" href="associate.html">
+      <div class="role-icon associate">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+        </svg>
+        <div class="role-badge associate">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+      </div>
+      <div class="role-info">
+        <b>Branch Assistant / Marketing</b>
+        <small>Daily entry · TakeOut · Performance</small>
+        <span class="queue-pill" id="qAssoc">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="qAssocN">0</span> queued
+        </span>
+      </div>
+      <div class="role-arrow">
+        <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </a>
+
+    <a class="role-card manager" href="manager.html">
+      <div class="role-icon manager">
+        <svg viewBox="0 0 24 24">
+          <circle cx="9" cy="8" r="3.5"/>
+          <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/>
+          <path d="M17 11a3 3 0 1 0 0-6M21.5 20c0-2.6-1.6-4.6-4-5.5"/>
+        </svg>
+        <div class="role-badge manager">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+      </div>
+      <div class="role-info">
+        <b>Branch Manager</b>
+        <small>Team summary · Targets · Reports</small>
+        <span class="queue-pill" id="qMgr">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="qMgrN">0</span> queued
+        </span>
+      </div>
+      <div class="role-arrow">
+        <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </a>
+
+    <a class="role-card supervisor" href="supervisor.html">
+      <div class="role-icon supervisor">
+        <svg viewBox="0 0 24 24">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+        <div class="role-badge supervisor">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+      </div>
+      <div class="role-info">
+        <b>Area Supervisor</b>
+        <small>All branches · TakeOut approval · Team</small>
+        <span class="queue-pill" id="qSuper">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="qSuperN">0</span> queued
+        </span>
+      </div>
+      <div class="role-arrow">
+        <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </a>
+
+  </div>
+
+  <div class="footer">
+    <b>salestracker v10</b>
+    &copy; 2026 · Branch Operations · Data saved locally &amp; synced online
+  </div>
+
+</div>
+
+<script>
+// ── Local storage helpers ──────────────────────────────────────────
+const ls = k => { try { return localStorage.getItem(k) } catch(e) { return null } };
+const lset = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch(e) {} };
+const lj = k => { try { return JSON.parse(ls(k) || 'null') } catch(e) { return null } };
+
+// ── Sync status display ────────────────────────────────────────────
+const badge = document.getElementById('syncBadge');
+const label = document.getElementById('syncLabel');
+const qCard = document.getElementById('queueCard');
+const qMsg  = document.getElementById('queueMsg');
+
+function updateSyncUI() {
+  const online = navigator.onLine;
+
+  // Count queued items across all known users from localStorage
+  let totalQ = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('q_')) {
+        const arr = lj(k);
+        if (Array.isArray(arr)) totalQ += arr.length;
+      }
+    }
+  } catch(e) {}
+
+  // Sync badge state
+  badge.className = 'sync-badge ' + (online ? 'online' : 'offline');
+  label.textContent = online ? 'Online' : 'Offline';
+
+  // Queue notice
+  if (totalQ > 0) {
+    qCard.style.display = 'flex';
+    qMsg.textContent = totalQ + ' entr' + (totalQ === 1 ? 'y' : 'ies') + ' queued';
+  } else {
+    qCard.style.display = 'none';
+  }
+
+  // Per-role queue pills — look at all q_ keys and try to match to last_uid
+  // We show total across all users per pill for now
+  const showPill = (pillId, numId) => {
+    const pill = document.getElementById(pillId);
+    const num  = document.getElementById(numId);
+    if (totalQ > 0 && !online) {
+      pill.classList.add('show');
+      num.textContent = totalQ;
+    } else {
+      pill.classList.remove('show');
+    }
+  };
+  showPill('qAssoc', 'qAssocN');
+  showPill('qMgr',   'qMgrN');
+  showPill('qSuper', 'qSuperN');
+}
+
+// ── Auto-sync when coming online ───────────────────────────────────
+let syncAttempted = false;
+
+window.addEventListener('online', () => {
+  badge.className = 'sync-badge syncing';
+  label.textContent = 'Syncing…';
+  // Give the sub-pages time to handle their own sync via their sw/logic;
+  // We just update our display after a short delay
+  syncAttempted = false;
+  setTimeout(updateSyncUI, 1800);
+});
+
+window.addEventListener('offline', updateSyncUI);
+
+// ── Init ───────────────────────────────────────────────────────────
+updateSyncUI();
+
+// Re-check every 15 s in case queue drains in background
+setInterval(updateSyncUI, 15000);
+</script>
+</body>
+</html>
